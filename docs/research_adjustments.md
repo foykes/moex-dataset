@@ -84,11 +84,42 @@ with relative tolerance 1e-8 and absolute tolerance 1e-10.
 The expected ratio after conversion is one. Before conversion no complete
 OHLC tuple matched the unscaled history and no volume matched the inverse
 ratio. Treat price and quantity units separately. Five close discrepancies
-all occurred on 2025-04-10 for GMKN, PLZL, T, TRNFP and VTBR. Keep them
-unresolved until session conventions and revisions are established. A
-further 1,162 ticker dates occur only in candles, including 1,126 weekend
-dates. Do not equate the two session calendars or silently drop those rows.
+all occurred on 2025-04-10 for GMKN, PLZL, T, TRNFP and VTBR. A further
+1,162 ticker dates occur only in candles, including 1,126 weekend dates.
+Do not equate the two session calendars or silently drop those rows.
 This comparison is evidence about the nine cases only.
+
+## Session and identity reconciliation for the ten-year target
+
+For all five discrepant closes, request each TQBR history row separately
+by `tradingsession` on 2025-04-10 and inspect the returned session number.
+Requests for 0, 1, 2 and 3 returned their respective session. A request
+for 4 returned 3 again, so a response cannot establish the requested
+scope from its URL alone. Preserve each raw response and digest locally.
+
+The candles ending at 19:04:15 match the aggregate of sessions 0 and 1
+in all five cases. Use the first open, highest high, lowest low and last
+close, multiplying T prices by its later conversion ratio of 0.1. Sum
+unscaled quantities and turnovers. Aggregating sessions 0, 1 and 2
+recovers the session 3 volume in all five cases. Session 3 includes a
+different close in every case. This explains the discrepancy without
+editing a source observation. It does not define a universal session
+rule. MOEX also describes [additional weekend sessions](https://www.moex.com/n88858)
+as part of the next trading day. Require an effective-dated session
+calendar before treating candle dates as exchange trade dates.
+
+The [TQBR listing history](https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/listing.json)
+returned 729 distinct codes across eight nonempty pages and an empty
+terminator. Filter the actual history ranges locally. Of 640 codes
+overlapping 2016-12-26 through 2026-12-25, 119 have no match in the
+current market catalogue. This count includes other security types
+before classification. The MTQR history listing was empty. The
+[code change file](https://iss.moex.com/iss/history/engines/stock/markets/shares/securities/changeover.json)
+has nine changes in that interval touching the 278-code request.
+Ticker equality cannot establish continuity, even over ten years.
+Requesting only dates before the first reported split still returned
+the same 58 split records, with no attestation of earlier coverage.
+The narrower target therefore retains the source block.
 
 ## Required transformation after evidence is available
 
