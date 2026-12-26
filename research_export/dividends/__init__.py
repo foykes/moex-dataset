@@ -3,4 +3,6 @@
 from .sources import Contribution, read_contributions
 from .review import reconcile
 
-__all__ = ["Contribution", "read_contributions", "reconcile"]
+from .reviewed import reviewed_export
+
+__all__ = ["Contribution", "read_contributions", "reconcile", "reviewed_export"]
