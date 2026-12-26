@@ -1,0 +1,33 @@
+# Runtime dependencies for the moex-dataset data pipeline.
+# These are needed to run the .py modules: data_gathering, tech, dividends,
+# dohodru_data, upload. Install with:  pip install -r requirements.txt
+#
+# Needs Python 3.11+. Tested versions are listed in docs/vps.md.
+# After a verified install, lock exact versions with:
+#   pip freeze > requirements.lock.txt
+
+# Core data handling — used by every module (DataFrames, read/to_csv, read_html).
+pandas>=2.2.3
+
+# HTTP requests to the MOEX ISS API and dohod.ru — data_gathering.py, dohodru_data.py.
+requests>=2.32.0
+
+# Technical indicators — tech.py (import talib).
+# TA-Lib 0.6+ ships wheels with the C library bundled (Linux/macOS/Windows, Python 3.11+),
+# so no separate system install is needed.
+TA-Lib>=0.6.5
+
+# HTML parsing of dohod.ru pages — dohodru_data.py (from bs4 import BeautifulSoup).
+beautifulsoup4>=4.12.0
+
+# Parser backend used explicitly by BeautifulSoup('lxml') and by pandas.read_html.
+lxml>=5.2.0
+
+# Excel engine for DataFrame.to_excel() / read_excel() (.xlsx) — used by 7 modules.
+openpyxl>=3.1.0
+
+# Построчная запись больших XLSX без съедания памяти — xlsx_utils.py (data_gathering, tech).
+xlsxwriter>=3.2.0
+
+# Google Sheets upload of the daily dataset — upload.py (import pygsheets).
+pygsheets>=2.0.6
