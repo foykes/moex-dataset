@@ -29,6 +29,44 @@ each historical listing. Legacy daily OHLC and `RSI14` remain unchanged.
   does not establish redistribution or retention rights. Confirm the applicable MOEX
   and corporate-action provider terms before copying an archive outside the project.
 
+## Independent scale check on 2026-12-26
+
+Compare the last observed close strictly before each event and the first subsequent
+open (including the effective date) against the dated TQBR history, session 3.
+Request `/iss/history/engines/stock/markets/shares/boards/TQBR/securities/{SECID}.json`
+with `from` and `till` set to those two observations, retaining the cursor and all
+rows, including days with no trades. Require one matching board/date row at
+each endpoint and the cursor total to equal the decoded row count. The nine
+responses cover 55 board rows. SHA-256 receipts and response bytes stay local.
+
+| Code | Prior session | First session after conversion | Before / after |
+|---|---|---|---|
+| ROLO | 2023-01-10 | 2023-01-19 | 1 / 10 |
+| GEMA | 2024-02-01 | 2024-02-08 | 1 / 10 |
+| TRNFP | 2024-02-14 | 2024-02-21 | 1 / 100 |
+| GMKN | 2024-04-01 | 2024-04-08 | 1 / 100 |
+| VTBR | 2024-07-08 | 2024-07-15 | 5000 / 1 |
+| PLZL | 2025-03-21 | 2025-03-27 | 1 / 10 |
+| URKZ | 2025-07-29 | 2025-08-05 | 1 / 100 |
+| KOGK | 2025-08-08 | 2025-08-15 | 1 / 100 |
+| T | 2026-04-10 | 2026-04-17 | 1 / 10 |
+
+All nine exported prior closes agree with board close multiplied by the published
+ratio (relative tolerance `1e-8`). All nine following opens match board open without
+scaling. The exchange identifies [GMKN](https://www.moex.com/n68799?nt=111) and
+[VTBR](https://www.moex.com/n71135?nt=101) at resumption. This corroborates the
+scale change in both directions. It does not establish a continuous listing map
+or the basis of other prices, volumes or payouts.
+
+**Reject the current candles as raw execution history.** Do not apply a second
+split factor to these observations or pair them with nominal cash per old share.
+Separate the as-traded board history (including predecessor boards and historical
+lots) from the adjusted series. To lift the block require a dated listing chain,
+a complete action ledger including negative coverage, original as-traded fields
+and a provider description or independent reconciliation of the adjustment basis
+across the entire release. Reaudit U01, including the volume and turnover units.
+A narrower verified range must receive a new version and explicit coverage.
+
 ## Required transformation after evidence is available
 
 Use a verified effective-dated listing map (stable ID and board) and a versioned action
