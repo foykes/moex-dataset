@@ -2,7 +2,68 @@
 
 Audit date: 2026-09-07. Owner: @foykes. [U01 Issue #2](https://github.com/foykes/moex-dataset/issues/2).
 
-## Decision
+## December replacement and admission decision
+
+On 2026-12-26 the owner authorized a new daily-only audit. The September evidence
+below remains a separate vintage. The five canonical NO-GO decisions still hold.
+A pinned diagnostic intake is possible for the new export. Limit processing to
+completed days before 2026-12-26 Moscow time, using one uninterrupted long series
+before any date slicing. An end date filter does not attest session completeness.
+
+The isolated run used the collection and indicator functions at
+`064e093d04bfe4850767bc473c5f3a440e6681bf`. It retained request receipts, used
+an explicit equity/DR request list and enabled ZIP64 in the local 30-year workbook
+writer after a size failure. The CSV remained unchanged. This identifies the
+code used for this run, not the generation commit of legacy inputs.
+
+| Daily CSV | Rows | Codes | Actual first day | Supplied RSI14 | Before cutoff | SHA-256 |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| 30 years | 887298 | 263 | 1997-05-30 | 883616 | 887140 | `4235a1f9e49540efb19b5ba52b696c509cd17217da5a2fc402eb78142b3dd773` |
+| 10 years | 565368 | 263 | 2016-12-29 | 561719 | 565210 | `119373007ea60a15532338afb7e7a25fc10c69554b8aa64745a783d9c6814993` |
+| 1 year | 84596 | 258 | 2025-12-27 | 80984 | 84438 | `c79e2df3fdc0200c08207a68f24c9df538e4915be17fac03e924506b92d0253e` |
+
+All three end on 2026-12-26 and include 158 current-day observations each.
+Daily CSV and workbook headers, key, time, OHLC, quantity, turnover and RSI14
+matched. Other indicator values were outside that comparison. Pagination reached
+past 500. The long raw responses contain 887299 records. A multi-year ABIO interval
+and conflicting duplicate cannot be resolved by the existing last-row rule.
+Separate history checks found missing opening or closing prices for 78 anomalous
+keys and no observation for one. The 15 missing MTQR series among 278 requests
+remain unknown. No current listing record proves historical membership.
+
+The supplied indicator on ISS closes is sorted by candle start within ticker.
+Independent Wilder validation at six significant digits reproduced it on that
+basis. Independent shorter starts changed availability for 2758 ten-year rows and
+31214 shared numerical values exceeded the tolerance. Never splice those indicators.
+Do not reapply split factors to already scaled candles or treat them as as-traded
+prices. Keep questionable rows and subsequent affected RSI history quarantined.
+
+The consumer independently pinned five sources and checked its generated diagnostic
+and exclusion ledgers. A repeat verification covered the full local inventory of
+102 files and 3030 HTTP receipts, then 242 files and 185 receipts in the follow-up.
+No provider responses or row data are included here.
+
+| Other S01 inputs | Rows | SHA-256 |
+| --- | ---: | --- |
+| Current selection including two watch-only codes | 278 | `598348d3bd05fda966263c2d4c44579e6d3fd8a9010a3fbf585d0ee44a621aa7` |
+| Reference dates | 278 | `447fa7225b77e8fb6347248081a5c626fd2dd208da63f85af051dd4cc3e5a1c9` |
+| Legacy MOEX contributions | 661 | `08f47f9b0dfbe9182981bfa0c89e70621c0157604de18818aedd98286386c67a` |
+| Updated Dohod contributions including 203 forecasts | 2207 | `939afdcbe940356fadf2842053838c886a00da82387289f98609be585e26dff2` |
+
+Public MOEX responses still lacked the required dividend block. No contribution
+was promoted to a confirmed payout. Missing events are unknown. U04 must reconcile
+dated identity, revisions, cash timing and currency. U03 needs as-traded history,
+listing continuity and a complete noncash action register.
+
+The consumer retained 689875 diagnostic rows and excluded 197423. In the inclusive
+2016-12-26 to 2026-12-25 target interval, 414309 diagnostic rows cover 201 codes
+including 891 indicator warm-up rows. Another 151411 rows are quarantined. No
+historic-universe, total-return or final test claim follows from these counts.
+ZIP64 affected the optional workbook only. Source conflicts remain visible to
+the adapter and cannot safely be repaired by deduplication, forward filling or
+changing the indicator. Any corrected production export needs a fresh audit.
+
+## September decision
 
 **NO-GO for canonical mechanics daily import, strict daily research import, strict dividend import, point-in-time universe, and adjusted-price research.** All 15 owner-confirmed candidate files are readable and can be retained as a hash-pinned raw evidence snapshot. That archival capability does not make their contents eligible for canonical import or a research bundle.
 
@@ -843,7 +904,7 @@ Repository synchronization review on 2026-10-27 merged current `main` at `e7800a
 - No supplier run manifest, original MOEX dividend response schema, complete historical universe, adjusted price basis or complete event timing was supplied. Hypotheses with absent evidence remain unverified. The primary endpoint result is a dated observation, not a claim about all future availability.
 - The draft audit PR and coordinator PR remain unmerged. Follow-up recommendations are not launched workstreams, and the research-readiness level remains unchanged.
 
-## Field availability matrix
+## Field availability matrix for the September vintage
 
 | Category | Observed fields/evidence | Consumer consequence |
 |---|---|---|
