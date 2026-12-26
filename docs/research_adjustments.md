@@ -67,6 +67,29 @@ and a provider description or independent reconciliation of the adjustment basis
 across the entire release. Reaudit U01, including the volume and turnover units.
 A narrower verified range must receive a new version and explicit coverage.
 
+## Longer comparison
+
+Repeat the dated comparison at a daily frequency from the later of
+2018-12-12 and each TQBR history start through 2026-12-25. The 172 cursor
+pages contain 16,670 unique board/date records, all session 3. Demand unique
+dates, contiguous page offsets, a stable total and a complete final page.
+Compare the original market candles with positive full OHLC on both sides,
+with relative tolerance 1e-8 and absolute tolerance 1e-10.
+
+| Sample | Comparable dates across codes | All OHLC at expected ratio | Close at ratio | Volume unchanged |
+|---|---:|---:|---:|---:|
+| Before conversion | 11,184 | 11,142 | 11,183 | 11,141 |
+| On or after conversion | 5,105 | 4,572 | 5,101 | 4,567 |
+
+The expected ratio after conversion is one. Before conversion no complete
+OHLC tuple matched the unscaled history and no volume matched the inverse
+ratio. Treat price and quantity units separately. Five close discrepancies
+all occurred on 2025-04-10 for GMKN, PLZL, T, TRNFP and VTBR. Keep them
+unresolved until session conventions and revisions are established. A
+further 1,162 ticker dates occur only in candles, including 1,126 weekend
+dates. Do not equate the two session calendars or silently drop those rows.
+This comparison is evidence about the nine cases only.
+
 ## Required transformation after evidence is available
 
 Use a verified effective-dated listing map (stable ID and board) and a versioned action
