@@ -28,8 +28,63 @@ matched. Other indicator values were outside that comparison. Pagination reached
 past 500. The long raw responses contain 887299 records. A multi-year ABIO interval
 and conflicting duplicate cannot be resolved by the existing last-row rule.
 Separate history checks found missing opening or closing prices for 78 anomalous
-keys and no observation for one. The 15 missing MTQR series among 278 requests
-remain unknown. No current listing record proves historical membership.
+keys and no observation for one. The 15 MTQR codes with no candles in this
+278-code pull require a separate OTC check. No current listing record
+proves historical membership.
+
+### U01B board-specific check
+
+The earlier requests used the stock engine. [MOEX describes MTQR as
+OTC](https://www.moex.com/n55604). Use the explicit engine, market and
+board in a retained ISS board response. Keep stock/TQBR candles and
+otc/MTQR candles separate even if the ticker matches. The production
+download and the original audit files are unchanged.
+
+The [OTC history range](https://iss.moex.com/iss/history/engines/otc/markets/shares/boards/MTQR/dates.json)
+in this snapshot begins on 2023-04-10. Its board listing returned 944
+codes, including 231 with no history dates. This list is not an active
+stock universe. For each of the 15 originally missing requests, compare
+the dedicated daily candles with paginated history by trade date through
+2026-12-25. Of these requests, 14 returned 7,510 candles in total and
+NPOF had no observations in either response. The traded dates, OHLC,
+volume and turnover agreed on this sample. There were no duplicate
+candle starts. A separate local enrichment reproduced the supplied
+close-based RSI at export precision. These checks do not prove an
+exhaustive list, a trading calendar or adjusted research prices.
+
+For a pinned single-security ISS response containing `boards`, use:
+
+```python
+from research_export.board_routes import plan_daily_requests
+
+pair = plan_daily_requests(
+    boards_bytes,
+    expected_sha256=retained_digest,
+    secid="GRNT",
+    engine="otc",
+    market="shares",
+    board="MTQR",
+    start_date="2016-01-01",
+    end_date="2026-12-25",
+    candle_start=0,
+    history_start=0,
+)
+```
+
+This offline helper produces URLs only. Supply explicit nonnegative
+offsets independently for each endpoint, starting at zero. Advance
+candles by actual page lengths and verify a short or empty last page.
+Check each history cursor, total and returned identifiers. Session 3 is a
+request parameter. Check actual response fields before making any
+claim about the session. A pinned response establishes integrity only.
+No current primary-board, status or date field is a historical
+authorization. Retain separate manifests and raw responses locally.
+
+Offline replay accepted 408 board records from 406 ticker-board pairs,
+including inactive listings. The two repeated pairs came from separate
+request lists with agreeing route and date fields. The 106 original
+OTC candle and history URLs agree on path and request parameters after
+excluding the optional history column projection.
 
 The supplied indicator on ISS closes is sorted by candle start within ticker.
 Independent Wilder validation at six significant digits reproduced it on that

@@ -113,7 +113,10 @@ returned 729 distinct codes across eight nonempty pages and an empty
 terminator. Filter the actual history ranges locally. Of 640 codes
 overlapping 2016-12-26 through 2026-12-25, 119 have no match in the
 current market catalogue. This count includes other security types
-before classification. The MTQR history listing was empty. The
+before classification. The earlier MTQR check asked the stock engine and
+returned no rows. [U01B](research_export_audit.md#u01b-board-specific-check)
+found a separate OTC listing and daily history. Neither the engine change
+nor matching tickers authorizes a splice or a shared adjustment basis. The
 [code change file](https://iss.moex.com/iss/history/engines/stock/markets/shares/securities/changeover.json)
 has nine changes in that interval touching the 278-code request.
 Ticker equality cannot establish continuity, even over ten years.
