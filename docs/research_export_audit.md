@@ -28,8 +28,17 @@ matched. Other indicator values were outside that comparison. Pagination reached
 past 500. The long raw responses contain 887299 records. A multi-year ABIO interval
 and conflicting duplicate cannot be resolved by the existing last-row rule.
 Separate history checks found missing opening or closing prices for 78 anomalous
-keys and no observation for one. The 15 missing MTQR series among 278 requests
-remain unknown. No current listing record proves historical membership.
+keys and no observation for one. The 15 MTQR codes with no candles in this
+278-code pull require a separate OTC check. No current listing record
+proves historical membership.
+
+### U01B board-specific check
+
+The earlier requests used the stock engine. [MOEX describes MTQR as
+OTC](https://www.moex.com/n55604). Use the explicit engine, market and
+board in a retained ISS board response. Keep stock/TQBR candles and
+otc/MTQR candles separate even if the ticker matches. The production
+download and the original audit files are unchanged.
 
 The supplied indicator on ISS closes is sorted by candle start within ticker.
 Independent Wilder validation at six significant digits reproduced it on that
