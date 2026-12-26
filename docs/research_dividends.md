@@ -73,3 +73,51 @@ unresolved identities or classes and one missing row. Keep the two separate
 AKRN amounts on 2025-06-09. Do not equate the notice date to investor cash
 credit. Historical identity, verified settlement and publication histories
 remain incomplete. No reviewed real cash event was admitted.
+
+## Period coverage and offline releases
+
+Use this source-only path with the two byte-exact copies and external hashes
+from the [intake inventory](research_manifest.md). Replace the example request
+list with every code in the declared scope, including inactive listings.
+
+```sh
+python -m research_export.dividends.export datasets/intake datasets/dividends.json \
+  --moex-sha256 "$MOEX_PIN" --dohod-sha256 "$DOHOD_PIN" \
+  --as-of 2026-12-25 --tickers AAA BBB
+```
+
+Keep the printed export ID separately. `publish` in the export module accepts
+the checked result, a fresh path, both source hashes and the request list.
+The document includes all source contributions and may contain future reports.
+Use only a reconciled point-in-time view for modeling. Its timestamp is the
+packaging time. Only the rest of the document contributes to the ID.
+The raw inputs and the JSON stay private and outside Git.
+
+`covered_export` requires every argument of `reviewed_export` except that
+`requested` supplies the exact listing intervals in place of a ticker list.
+Use `instrument_id`, `board`, `ticker`, `isin` and inclusive `first` and
+`last` register dates for each interval. Provide independently reviewed
+`coverage` JSON and `expected_coverage_sha256`. The object contains
+`as_of`, `ledger_sha256` and `listings`. Each listing has its exact `scope`,
+a sorted `event_ids` array and a `proofs` object with `historical_listing`,
+`period_inventory` and `revision_history` references in the format above.
+The coverage file must exhaust the separate request, including the complete
+inventory of events and cancellations. Use a separate as-of ledger containing
+only revisions then known.
+
+An empty list can certify a zero only for an externally evidenced interval with
+no conflicting or unresolved candidate. Unknown dates and unassigned nominal
+observations block certification. A generic dt that differs from the proposed
+record date cannot be used to support it. Numerical equality of dates alone
+does not establish the field's meaning. A cancelled event still appears in the
+inventory. A verified period attests nominal terms only. The downstream project
+owns research-share conversion, calendar reconciliation and bundle eligibility.
+
+The expanded December check combined 278 original codes and 109 additional
+historical candidates. Of 387 requested codes, 251 lacked any contribution.
+The two inputs contain 2,868 records with 203 forecasts. None proves complete
+cash timing. The [issuer's 2024 meeting](https://www.sberbank.com/ru/investor-relations/corporate-governance/annual-meeting-2024)
+and a [distributed NSD notice](https://www.finproinvest.ru/wp-content/uploads/2024/07/InfoDeponent_20240712_915389_sberbank.pdf)
+illustrate a distinction between the last purchase date, record date and
+payment deadlines by holder category. A deadline alone cannot justify an
+investor cash credit. Source-only capability remains in force for this vintage.

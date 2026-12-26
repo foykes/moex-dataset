@@ -56,6 +56,10 @@ def _check_proofs(proofs, documents, paid):
     required = PROOFS | ({"cash_payment"} if paid else set())
     if not isinstance(proofs, dict) or set(proofs) != required:
         raise ValueError("Incomplete review evidence.")
+    _verify_documents(proofs, documents)
+
+
+def _verify_documents(proofs, documents):
     for ref in proofs.values():
         if not isinstance(ref, dict) or set(ref) != {"url", "sha256", "locator"}:
             raise ValueError("Missing source locator.")
@@ -63,8 +67,8 @@ def _check_proofs(proofs, documents, paid):
         if (
             url.scheme != "https"
             or not url.hostname
-            or url.username
-            or url.password
+            or url.username is not None
+            or url.password is not None
             or not ref["locator"].strip()
         ):
             raise ValueError("Invalid source locator.")
@@ -122,6 +126,11 @@ def _validate(event, by_id, documents):
         and announcement <= known
     ):
         raise ValueError("Invalid entitlement or announcement chronology.")
+    if (
+        event["ticker"] != event["ticker"].upper()
+        or event["board"] != event["board"].upper()
+    ):
+        raise ValueError("Require normalized ticker and board.")
     if paid:
         if not event["payment_date"] or _day(event["payment_date"]) < max(record, ex):
             raise ValueError("Missing or early payment.")
@@ -147,6 +156,8 @@ def _validate(event, by_id, documents):
             and row.currency != event["currency"]
             or row.registry_close_date
             and row.registry_close_date != record
+            or row.unverified_dt
+            and row.unverified_dt != record
             or row.announcement_date
             and row.announcement_date != announcement
             or row.is_forecast
@@ -169,6 +180,8 @@ def reviewed_export(
     documents: dict[str, Path],
 ):
     """The independent pin attests to manual interpretation of the cited documents."""
+    if ledger.is_symlink() or not ledger.is_file():
+        raise ValueError("Expected a regular ledger")
     raw = ledger.read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected_sha256:
         raise ValueError("Changed event ledger.")

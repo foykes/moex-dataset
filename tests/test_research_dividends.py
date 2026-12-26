@@ -242,3 +242,146 @@ def test_late_initial_terms_and_future_revision(tmp_path):
     assert early["realized"][0]["dividend_per_share"] == "2.10"
     late = apply_ledger(tmp_path, rows + extra, chain, docs)
     assert late["realized"][0]["dividend_per_share"] == "3.10"
+
+
+def covered_case(tmp_path, issue=""):
+    import json
+    from research_export.dividends import covered_export
+    from research_export.dividends.coverage import PROOF_FIELDS
+
+    rows, event, docs = reviewed_case(tmp_path)
+    scope = dict(
+        instrument_id="ID1",
+        board="TQBR",
+        ticker="AAA",
+        isin="XX",
+        first="2025-01-01",
+        last="2025-01-10",
+    )
+    empty = {**scope, "ticker": "BBB", "instrument_id": "ID2", "isin": "YY"}
+    if issue == "ticker_change":
+        empty = {**scope, "ticker": "PREV", "first": "2024-12-01", "last": "2024-12-31"}
+    if issue == "overlap":
+        empty["instrument_id"] = "ID1"
+    if issue == "unsettled":
+        event["payment_date"] = "2025-02-01"
+    if issue == "moex_only":
+        rows = rows[1:]
+        event["evidence_ids"] = event["evidence_ids"][1:]
+    if issue in {"unassigned", "unknown_date"}:
+        more = ROW.replace(
+            "04.01.2025", "" if issue == "unknown_date" else "08.01.2025"
+        )
+        rows = rows + read(tmp_path, HEADER + more)
+    ledger = tmp_path / "revisions.json"
+    ledger.write_text(json.dumps([] if issue == "false_zero" else [event]))
+    pin = sha256(ledger.read_bytes()).hexdigest()
+    proof = event["proofs"]["historical_listing"]
+    records = [
+        dict(scope=s, event_ids=ids, proofs={role: proof for role in PROOF_FIELDS})
+        for s, ids in [(scope, ["evt1"]), (empty, [])]
+    ]
+    if issue == "missing":
+        records.pop()
+    if issue == "duplicate":
+        records.append(records[1])
+    if issue == "no_proof":
+        records[1]["proofs"].pop("period_inventory")
+    if issue in {"wrong_ids", "false_zero"}:
+        records[0]["event_ids"] = []
+    if issue == "unexpected_id":
+        records[1]["event_ids"] = ["unknown"]
+    if issue == "changed_isin":
+        records[0]["scope"] = {**scope, "isin": "YY"}
+    proof_file = tmp_path / "periods.json"
+    proof_file.write_text(
+        json.dumps(
+            dict(
+                as_of=str(AS_OF),
+                ledger_sha256="b" * 64 if issue == "wrong_ledger" else pin,
+                listings=records,
+            )
+        )
+    )
+    cover_pin = sha256(proof_file.read_bytes()).hexdigest()
+    return covered_export(
+        rows,
+        as_of=AS_OF,
+        requested=[scope, empty],
+        ledger=ledger,
+        expected_sha256=pin,
+        documents=docs,
+        coverage=proof_file,
+        expected_coverage_sha256=("0" * 64 if issue == "tamper" else cover_pin),
+    )
+
+
+@pytest.mark.parametrize("kind", ["", "moex_only", "ticker_change"])
+def test_declared_coverage_and_zero_with_evidence(tmp_path, kind):
+    report = covered_case(tmp_path, kind)
+    assert report["coverage_complete"]
+    assert report["capability"] == "reviewed_nominal_periods"
+    assert len(report["realized"]) == 1
+    assert report["certified_zero_events"][0]["ticker"] == (
+        "PREV" if kind == "ticker_change" else "BBB"
+    )
+    assert report["realized"][0]["dividend_share_basis"] == "raw_share"
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "missing",
+        "duplicate",
+        "no_proof",
+        "wrong_ids",
+        "unsettled",
+        "unassigned",
+        "unknown_date",
+        "unexpected_id",
+        "wrong_ledger",
+        "changed_isin",
+        "false_zero",
+        "tamper",
+        "overlap",
+    ],
+)
+def test_bad_coverage_cannot_attest_zero(tmp_path, kind):
+    with pytest.raises(ValueError):
+        covered_case(tmp_path, kind)
+
+
+def test_declared_forecast_cannot_be_promoted(tmp_path):
+    header = HEADER.strip() + ",is_forecast\n"
+    assert read(tmp_path, header + ROW.strip() + ",1\n")[0].is_forecast
+    with pytest.raises(ValueError):
+        read(tmp_path, header + ROW.strip() + ",maybe\n")
+    with pytest.raises(ValueError):
+        read(tmp_path, HEADER + ROW.replace("https://", "https://user@"))
+
+
+def test_cross_date_evidence_conflict(tmp_path):
+    rows, event, docs = reviewed_case(tmp_path)
+    other = read(tmp_path, MOEX.replace("01-04", "01-06"), "moex")
+    event["evidence_ids"] = [rows[0].evidence_id, other[0].evidence_id]
+    with pytest.raises(ValueError):
+        apply_ledger(tmp_path, rows[:1] + other, [event], docs)
+
+
+def test_versioned_export(tmp_path):
+    import json
+    from research_export.dividends.export import publish
+
+    rows, event, docs = reviewed_case(tmp_path)
+    report = apply_ledger(tmp_path, rows, [event], docs)
+    hashes = {r.family: r.file_sha256 for r in rows}
+    settings = dict(source_hashes=hashes, requested_tickers=["AAA", "BBB"])
+    out = tmp_path / "release.json"
+    pin = publish(report, out, **settings)
+    assert pin == publish(report, tmp_path / "other.json", **settings)
+    assert json.loads(out.read_bytes())["export_id"] == pin
+    with pytest.raises(ValueError):
+        publish(report, out, **settings)
+    hashes["moex"] = "0" * 64
+    with pytest.raises(ValueError):
+        publish(report, tmp_path / "bad.json", **settings)

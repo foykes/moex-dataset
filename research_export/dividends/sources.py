@@ -71,9 +71,18 @@ def _parse(
     if not ticker or not amount.is_finite() or amount < 0:
         raise ValueError(f"Invalid ticker or nominal amount at row {number}")
     source = row.get("page_url", "").strip()
-    if not moex and urlsplit(source).hostname not in ("www.dohod.ru", "dohod.ru"):
+    url = urlsplit(source)
+    if not moex and (
+        url.scheme != "https"
+        or url.hostname not in ("www.dohod.ru", "dohod.ru")
+        or url.username is not None
+        or url.password is not None
+    ):
         raise ValueError(f"Missing Dohod source at row {number}")
-    forecast = any(
+    declared = row.get("is_forecast", "").strip().casefold()
+    if declared not in ("", "no", "false", "0", "yes", "true", "1"):
+        raise ValueError(f"Unknown forecast flag at row {number}")
+    forecast = declared in ("yes", "true", "1") or any(
         "прогноз" in v.casefold() or "forecast" in v.casefold() for v in row.values()
     )
     status = row.get("event_status", "").strip().casefold() or "unverified"
@@ -102,6 +111,8 @@ def read_contributions(
     path: Path, *, family: Family, expected_sha256: str
 ) -> tuple[Contribution, ...]:
     """The row number is a logical CSV record number, starting at one after the header."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Require regular source CSV")
     raw = path.read_bytes()
     actual = hashlib.sha256(raw).hexdigest()
     if actual != expected_sha256:
@@ -111,7 +122,13 @@ def read_contributions(
     if (
         family not in SCHEMAS
         or not SCHEMAS[family] <= set(names)
-        or len(names) != len(set(names))
+        or any(name != name.strip() for name in names)
+        or len(names) != len({name.casefold() for name in names})
+        or any(
+            name.casefold() in {"is_forecast", "event_status"}
+            and name != name.casefold()
+            for name in names
+        )
     ):
         raise ValueError("Missing or duplicated source fields.")
     result = []
