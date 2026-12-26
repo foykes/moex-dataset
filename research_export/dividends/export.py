@@ -9,7 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .review import reconcile
-from .reviewed import _day
+from .reviewed import _day, reviewed_export
+from .coverage import covered_export
 from .sources import read_contributions
 
 
@@ -19,7 +20,7 @@ def _encode(data):
     ).encode()
 
 
-def publish(report, target, *, source_hashes, requested_tickers):
+def publish(source, target, *, source_hashes, requested_tickers, as_of, review=None):
     """Seal the source, reviewed or covered result and preserve its actual capability."""
     if target.exists() or target.is_symlink() or target.parent.is_symlink():
         raise ValueError("Require a fresh export path")
@@ -28,21 +29,29 @@ def publish(report, target, *, source_hashes, requested_tickers):
         not ticker or ticker != ticker.strip().upper() for ticker in requested
     ):
         raise ValueError("Invalid request list")
-    seen = {row["ticker"] for row in report["evidence"]}
-    if report["missing_source_tickers"] != sorted(set(requested) - seen) or any(
-        item["ticker"] not in requested for item in report.get("revisions", [])
-    ):
-        raise ValueError("Request differs from reconciled universe")
     if set(source_hashes) != {"moex", "dohod"}:
-        raise ValueError("Expected both source families")
-    for item in report["evidence"]:
-        family = item["source_family"]
-        if not item["evidence_id"].startswith(f"{family}:{source_hashes[family]}:"):
-            raise ValueError("Source identity mismatch")
-    if "coverage" in report and {
-        row["scope"]["ticker"] for row in report["coverage"]
-    } != set(requested):
-        raise ValueError("Requested tickers differ from covered periods")
+        raise ValueError("Both input digests are required")
+    if not isinstance(source, Path) or source.is_symlink() or not source.is_dir():
+        raise ValueError("A local source directory is required")
+    rows = []
+    for family in ("moex", "dohod"):
+        rows.extend(
+            read_contributions(
+                source / (family + ".csv"),
+                family=family,
+                expected_sha256=source_hashes[family],
+            )
+        )
+    if review is None:
+        report = reconcile(rows, as_of=as_of, requested_tickers=requested)
+    elif "coverage" in review:
+        report = covered_export(rows, as_of=as_of, **review)
+        if {rec["scope"]["ticker"] for rec in report["coverage"]} != set(requested):
+            raise ValueError("Requested tickers differ from covered periods")
+    else:
+        report = reviewed_export(
+            rows, as_of=as_of, requested_tickers=requested, **review
+        )
     material = {
         "format": "nominal_dividends_v1",
         "sources": source_hashes,
@@ -72,17 +81,13 @@ def main():
     parser.add_argument("--tickers", required=True, nargs="+")
     args = parser.parse_args()
     hashes = {"moex": args.moex_sha256, "dohod": args.dohod_sha256}
-    rows = []
-    for family, digest in hashes.items():
-        rows.extend(
-            read_contributions(
-                args.source / (family + ".csv"), family=family, expected_sha256=digest
-            )
-        )
-    report = reconcile(rows, as_of=args.as_of, requested_tickers=args.tickers)
     print(
         publish(
-            report, args.output, source_hashes=hashes, requested_tickers=args.tickers
+            args.source,
+            args.output,
+            as_of=args.as_of,
+            source_hashes=hashes,
+            requested_tickers=args.tickers,
         )
     )
 

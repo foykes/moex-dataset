@@ -87,7 +87,10 @@ python -m research_export.dividends.export datasets/intake datasets/dividends.js
 ```
 
 Keep the printed export ID separately. `publish` in the export module accepts
-the checked result, a fresh path, both source hashes and the request list.
+the source directory, a fresh path, an as-of date, both source hashes and
+the request list. It reads and verifies the sources again. Pass the approved
+ledger arguments through `review` for a reviewed release. Only links known
+at the cutoff may settle a disputed nominal value.
 The document includes all source contributions and may contain future reports.
 Use only a reconciled point-in-time view for modeling. Its timestamp is the
 packaging time. Only the rest of the document contributes to the ID.

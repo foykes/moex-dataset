@@ -194,6 +194,7 @@ def reviewed_export(
     by_id = {row.evidence_id: row for row in rows}
     chains = defaultdict(list)
     assigned = {}
+    visible_links = set()
     for event in decisions:
         known = _validate(event, by_id, documents)
         if event["ticker"] not in requested_tickers:
@@ -203,6 +204,9 @@ def reviewed_export(
         for ref in event["evidence_ids"]:
             if assigned.setdefault(ref, key) != key:
                 raise ValueError("Source contribution reused across events.")
+        # A later resolution cannot release an earlier disputed observation.
+        if known <= as_of:
+            visible_links.update(event["evidence_ids"])
         chains[key].append((known, event))
     realized = []
     blocked = []
@@ -228,7 +232,7 @@ def reviewed_export(
             for row in rows
             if row.ticker == chosen["ticker"]
             and not row.is_forecast
-            and row.evidence_id not in assigned
+            and row.evidence_id not in visible_links
             and (row.announcement_date is None or row.announcement_date <= as_of)
             and (row.registry_close_date or row.unverified_dt)
             == _day(chosen["registry_close_date"])

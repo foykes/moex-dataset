@@ -239,7 +239,13 @@ def test_late_initial_terms_and_future_revision(tmp_path):
     }
     chain = [event, correction]
     early = apply_ledger(tmp_path, rows + extra, chain, docs, date(2025, 1, 7))
-    assert early["realized"][0]["dividend_per_share"] == "2.10"
+    # The conflicting row was already public but no correction had been approved.
+    original = apply_ledger(tmp_path, rows, [event], docs, date(2025, 1, 7))
+    assert original["realized"][0]["dividend_per_share"] == "2.10"
+    before = apply_ledger(tmp_path, rows + extra, [event], docs, date(2025, 1, 7))
+    assert before["blocked"] and not before["realized"]
+    assert early["blocked"] == before["blocked"]
+    assert not early["realized"]
     late = apply_ledger(tmp_path, rows + extra, chain, docs)
     assert late["realized"][0]["dividend_per_share"] == "3.10"
 
@@ -261,6 +267,14 @@ def covered_case(tmp_path, issue=""):
     empty = {**scope, "ticker": "BBB", "instrument_id": "ID2", "isin": "YY"}
     if issue == "ticker_change":
         empty = {**scope, "ticker": "PREV", "first": "2024-12-01", "last": "2024-12-31"}
+    if issue == "case":
+        empty["ticker"] = "bbb"
+    if issue == "unverified_date":
+        rows += read(
+            tmp_path,
+            MOEX.replace("AAA", "BBB").replace("2025-01-04", "2014-12-01"),
+            "moex",
+        )
     if issue == "overlap":
         empty["instrument_id"] = "ID1"
     if issue == "unsettled":
@@ -343,6 +357,8 @@ def test_declared_coverage_and_zero_with_evidence(tmp_path, kind):
         "changed_isin",
         "false_zero",
         "tamper",
+        "unverified_date",
+        "case",
         "overlap",
     ],
 )
@@ -373,15 +389,33 @@ def test_versioned_export(tmp_path):
     from research_export.dividends.export import publish
 
     rows, event, docs = reviewed_case(tmp_path)
-    report = apply_ledger(tmp_path, rows, [event], docs)
+    report = apply_ledger(tmp_path, (rows[1], rows[0]), [event], docs)
     hashes = {r.family: r.file_sha256 for r in rows}
-    settings = dict(source_hashes=hashes, requested_tickers=["AAA", "BBB"])
+    settings = dict(source_hashes=hashes, requested_tickers=["AAA", "BBB"], as_of=AS_OF)
     out = tmp_path / "release.json"
-    pin = publish(report, out, **settings)
-    assert pin == publish(report, tmp_path / "other.json", **settings)
-    assert json.loads(out.read_bytes())["export_id"] == pin
     with pytest.raises(ValueError):
-        publish(report, out, **settings)
+        publish({**report, "coverage_complete": True}, out, **settings)
+    pin = publish(tmp_path, out, **settings)
+    assert pin == publish(tmp_path, tmp_path / "other.json", **settings)
+    doc = json.loads(out.read_bytes())
+    assert doc["export_id"] == pin
+    assert doc["result"]["capability"] == "source_only"
+    assert not doc["result"]["realized"]
+    with pytest.raises(ValueError):
+        publish(tmp_path, out, **settings)
+    ledger = tmp_path / "ledger.json"
+    pin2 = publish(
+        tmp_path,
+        tmp_path / "verified.json",
+        review=dict(
+            ledger=ledger,
+            expected_sha256=sha256(ledger.read_bytes()).hexdigest(),
+            documents=docs,
+        ),
+        **settings,
+    )
+    assert pin2 != pin
+    assert json.loads((tmp_path / "verified.json").read_bytes())["result"] == report
     hashes["moex"] = "0" * 64
     with pytest.raises(ValueError):
-        publish(report, tmp_path / "bad.json", **settings)
+        publish(tmp_path, tmp_path / "bad.json", **settings)

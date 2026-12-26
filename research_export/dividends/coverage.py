@@ -23,6 +23,11 @@ def _scope(scope, as_of):
         )
     ):
         raise ValueError("Invalid requested listing")
+    if (
+        scope["ticker"] != scope["ticker"].upper()
+        or scope["board"] != scope["board"].upper()
+    ):
+        raise ValueError("Noncanonical listing identity")
     if not _day(scope["first"]) <= _day(scope["last"]) <= as_of:
         raise ValueError("Invalid coverage dates")
     return tuple(scope[k] for k in sorted(SCOPE_FIELDS))
@@ -121,7 +126,8 @@ def covered_export(
     latest = _visible_events(report["revisions"], scopes, as_of)
     assigned = {ref for event in report["revisions"] for ref in event["evidence_ids"]}
     for row in rows:
-        day = row.registry_close_date or row.unverified_dt
+        # A generic dt is not evidence that a row falls outside a register-date window.
+        day = row.registry_close_date
         for scope in scopes:
             if row.ticker != scope["ticker"] or row.is_forecast:
                 continue
